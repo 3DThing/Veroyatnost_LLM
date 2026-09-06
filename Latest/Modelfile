@@ -1,0 +1,18 @@
+# Вероятность 17M — модель проекта LLM (предтренировка на субтитрах + SFT + DPO).
+# Формат чата повторяет llm_core/chat.py: маркеры идут вплотную, без переводов строк.
+# Роль system отбрасывается: в обучении системных промптов не было.
+FROM ./Veroyatnost_17M-F16.gguf
+
+TEMPLATE """{{- range $m := .Messages -}}{{- if eq $m.Role "user" -}}<|user|>{{$m.Content}}{{- else if eq $m.Role "assistant" -}}<|assistant|>{{$m.Content}}<|end|>{{- end -}}{{- end -}}<|assistant|>"""
+
+# Настройки генерации: выбраны пользователем по живым тестам в чате
+# (t=0.75, top_p=0.9, top_k=30). Замеры проекта (5_SFT/tune_sampling.py)
+# рекомендовали t=1.0/top_p=0.9 — при понижении температуры гаснет разделение
+# тонов (CLAUDE.md, вывод 6), зато меньше риск обрывков и бессвязицы.
+PARAMETER stop "<|end|>"
+PARAMETER temperature 0.75
+PARAMETER top_p 0.9
+PARAMETER top_k 30
+PARAMETER repeat_penalty 1.0
+PARAMETER num_ctx 2048
+PARAMETER num_predict 150
